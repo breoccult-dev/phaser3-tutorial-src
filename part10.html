@@ -39,6 +39,7 @@ var platforms;
 var cursors;
 var score = 0;
 var gameOver = false;
+///
 var scoreText;
 var screamer;
 
@@ -65,7 +66,7 @@ function displayDialogue (message) {
 
 
 }
-
+///
 var game = new Phaser.Game(config);
 
 function preload ()
@@ -94,7 +95,7 @@ function create ()
     platforms.create(600, 400, 'ground');
     platforms.create(50, 250, 'ground');
     platforms.create(750, 220, 'ground');
-
+///
     dialogueBox = this.add.graphics();
     dialogueBox.fillStyle(0x000000, 0.7);
     dialogueBox.fillRect(30, 20, 700, 80);
@@ -111,7 +112,7 @@ function create ()
     );
     dialogueText.setDepth(1001);
 
-  
+///
     // The player and its settings
     player = this.physics.add.sprite(100, 450, 'dude');
 
@@ -175,9 +176,9 @@ function create ()
     this.physics.add.overlap(player, stars, collectStar, null, this);
 
     this.physics.add.collider(player, bombs, hitBomb, null, this);
-
+///
     displayDialogue("Who...who are you...?");
-   
+///
 
 }
 
@@ -245,12 +246,12 @@ function hitBomb (player, bomb)
     player.setTint(0xff0000);
 
     player.anims.play('turn');
-
+///
         displayDialogue("No...no! NOOOOOOOOOOOOOO!");
 
     
     this.add.video(400, 300, 'screamer');
-
+///
 
     gameOver = true;
 }
