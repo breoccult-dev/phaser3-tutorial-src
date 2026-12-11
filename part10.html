@@ -1,8 +1,15 @@
+<!-- This project was built off the phaser game tutorial project. I have added mmy own code to it to change and add aspects to it 
+ in order to differentiate it from the original project. -->
+
+
+<!--Line 6-49 are original lined from the phaser game tutorial which can be found at
+    (https://phaser.io/oss/docs/phaser/getting-started/making-your-first-phaser-game#bouncing-bombs) 
+    Line 43 was edited in order to match changes made later on-->
 <!doctype html> 
 <html lang="en"> 
 <head> 
     <meta charset="UTF-8" />
-    <title>Making your first Phaser 3 Game - Part 10</title>
+    <title>Toys & Delirium</title>
     <script src="//cdn.jsdelivr.net/npm/phaser@3.11.0/dist/phaser.js"></script>
     <style type="text/css">
         body {
@@ -33,28 +40,33 @@ var config = {
 };
 
 var player;
-var stars;
+var bunnies;
 var bombs;
 var platforms;
 var cursors;
 var score = 0;
 var gameOver = false;
-///
 var scoreText;
-var screamer;
-
-//These are variables add by me!
+//Lines 51-94 are code created by myself
+//The following code displays editable/re-assignable variables created by myself
+let screamerImage;
 let dialogueBox;
 let dialogueText;
+let dialogueLines = [];
+let lineCounter = 0;
+
+//The following function is created to display the dialogue in a kind of typewriter effect. It works by clearing previous text, creating a counter that starts at 0.
+//It slowly adds one to the counter and shows the next letter every 120 milliseconds. 120 milliseconds was picked simply because I thought that it was an appropriate speed--
+//AKA not too slow and not too fast. The function checks the length of the message and once the message has been completed, the timer stops.
 
 function displayDialogue (message) {
     dialogueText.setText("");
 
     let i = 0;
 
-    const timer = setInterval(function () {
+    const timer = setInterval(function() {
         dialogueText.setText(
-            message.substring(0,i)
+            message.substring(0, i)
         );
 
         i++;
@@ -62,40 +74,77 @@ function displayDialogue (message) {
         if (i > message.length) {
             clearInterval(timer);
         }
-    }, 150);
+    }, 120);
 
 
 }
-///
+
+//The following function actually starts the dialogue sequence. It receives the line, stores it into dialogueLines, and then displays the first line using the previously created 
+//typewriter effect from displayDialogue 
+function startDialogue(lines) {
+    dialogueLines = lines;
+    lineCounter = 0;
+    displayDialogue(dialogueLines[lineCounter]);
+}
+
+//The following function works to progress through all the dialogue lines. It starts by adding one to the lineCounter and then displays each line as long as we haven't hit the end 
+//of all the dialogueLines. Once there is no more lines to display, it completely erased the text and the dialogue box
+function dialogueProgression() {
+    lineCounter++;
+    
+    if (lineCounter < dialogueLines.length){
+        displayDialogue(dialogueLines[lineCounter]);
+    }
+    else {
+        dialogueText.setVisible(false);
+        dialogueBox.setVisible(false);
+    }
+}
+
+//Lines - 105-116 are lines are original lines from the phaser game tutorial which can be found at
+//(https://phaser.io/oss/docs/phaser/getting-started/making-your-first-phaser-game#bouncing-bombs) 
 var game = new Phaser.Game(config);
 
 function preload ()
 {
-    this.load.image('screamer', 'assets/sorryInAdvanced.gif');
-    this.load.image('sky', 'assets/void.png');
+    ///Line 111 is code written by me. These are specifically made to create the screamer image that will be used later
+    this.load.image('screamer', 'assets/screamerSorry.png');
+    //Line 113 and Line 115 are updated lines that match up with edits I made, such as the updated background and 'bunny' items which were once stars
+    this.load.image('void', 'assets/void.png');
     this.load.image('ground', 'assets/platform.png');
-    this.load.image('star', 'assets/bunny_icon.png');
+    this.load.image('bunny', 'assets/bunny_icon.png');
     this.load.image('bomb', 'assets/bomb.png');
     this.load.spritesheet('dude', 'assets/dude.png', { frameWidth: 32, frameHeight: 48 });
+    
+    //Line 120 and 121 are written by me. These are specifically made to create the scream that will be a part of the screamer later added and to add the background music for the game
+    this.load.audio('distorted_scream', 'assets/distorted_scream.mp3');
+    this.load.audio('orfeo', 'assets/orfeo.mp3');
+
 }
 
 function create ()
 {
-    //  A simple background for our game
-    this.add.image(400, 300, 'sky');
+///Line 128-130 actually adds the screamerImage and sets it to 'hide' behind everything. This will later be visible only once the player hits a bomb.
+    screamerImage = this.add.image(400, 300, 'screamer');
+    screamerImage.setVisible(false);
+    screamerImage.setDepth(9999);
 
-    //  The platforms group contains the ground and the 2 ledges we can jump on
+//Lines - 105-116 are lines are original lines from the phaser game tutorial which can be found at
+//(https://phaser.io/oss/docs/phaser/getting-started/making-your-first-phaser-game#bouncing-bombs) 
+    this.add.image(400, 300, 'void');
+
     platforms = this.physics.add.staticGroup();
-
-    //  Here we create the ground.
-    //  Scale it to fit the width of the game (the original sprite is 400x32 in size)
     platforms.create(400, 568, 'ground').setScale(2).refreshBody();
 
-    //  Now let's create some ledges
     platforms.create(600, 400, 'ground');
     platforms.create(50, 250, 'ground');
     platforms.create(750, 220, 'ground');
-///
+
+//Line 144-160 are written by me. It actually created the background music, makes sure it loops and sets it's volume once it starts to play.  It also actually adds the dialogue box and text. 
+//It sets the location, size and color of the dialogue box as well as the color, size, and location of the text itself.
+    this.music = this.sound.add('orfeo', {loop:true, volume:0.7});
+    this.music.play();
+
     dialogueBox = this.add.graphics();
     dialogueBox.fillStyle(0x000000, 0.7);
     dialogueBox.fillRect(30, 20, 700, 80);
@@ -113,14 +162,10 @@ function create ()
     dialogueText.setDepth(1001);
 
 ///
-    // The player and its settings
     player = this.physics.add.sprite(100, 450, 'dude');
-
-    //  Player physics properties. Give the little guy a slight bounce.
     player.setBounce(0.2);
     player.setCollideWorldBounds(true);
 
-    //  Our player animations, turning, walking left and walking right.
     this.anims.create({
         key: 'left',
         frames: this.anims.generateFrameNumbers('dude', { start: 0, end: 3 }),
@@ -141,19 +186,18 @@ function create ()
         repeat: -1
     });
 
-    //  Input Events
     cursors = this.input.keyboard.createCursorKeys();
 
-    //  Some stars to collect, 12 in total, evenly spaced 70 pixels apart along the x axis
-    stars = this.physics.add.group({
-        key: 'star',
+  //Lines 192, 193, 198, 212, 216 and 220 are all edited versions of pre-established tutorial code
+    bunnies = this.physics.add.group({
+        key: 'bunny',
         repeat: 11,
         setXY: { x: 12, y: 0, stepX: 70 }
     });
 
-    stars.children.iterate(function (child) {
+    bunnies.children.iterate(function (child) {
 
-        //  Give each star a slightly different bounce
+        //  Give each bunny a slightly different bounce
         child.setBounceY(Phaser.Math.FloatBetween(0.4, 0.8));
 
     });
@@ -167,18 +211,30 @@ function create ()
     //  The score
     scoreText = this.add.text(16, 555, 'Toys found: 0', { fontSize: '25px', fill: '#FFFFFF' });
 
-    //  Collide the player and the stars with the platforms
+    //  Collide the player and the bunny with the platforms
     this.physics.add.collider(player, platforms);
-    this.physics.add.collider(stars, platforms);
+    this.physics.add.collider(bunnies, platforms);
     this.physics.add.collider(bombs, platforms);
 
-    //  Checks to see if the player overlaps with any of the stars, if he does call the collectStar function
-    this.physics.add.overlap(player, stars, collectStar, null, this);
+    //  Checks to see if the player overlaps with any of the bunny, if he does call the collectBunnyfunction
+    this.physics.add.overlap(player, bunnies, collectBunny, null, this);
 
     this.physics.add.collider(player, bombs, hitBomb, null, this);
-///
-    displayDialogue("Who...who are you...?");
-///
+
+//Lines 225-237 is code written by me. It runs the dialogueProgression function once the screen is clicked. startDialogue stores the lines of dialogue that will be displayed at the beginning of the game
+    this.input.on('pointerdown', function()
+    {
+        dialogueProgression();
+    });
+
+    startDialogue(
+        [
+            "Who...who are you...?",
+            "Where...am I?",
+            "...Hey...can you help me...pick up my toys...?",
+            "Something...doesn't feel right..."
+        ]
+    );
 
 }
 
@@ -214,16 +270,17 @@ function update ()
     }
 }
 
-function collectStar (player, star)
+//Line 274, 276, 279, 281 and 283 are all edited versions of pre-established tutorial code
+function collectBunny(player, bunny)
 {
-    star.disableBody(true, true);
+    bunny.disableBody(true, true);
 
-    score += 10;
-    scoreText.setText('Score: ' + score);
+    score += 1;
+    scoreText.setText('Toys found: ' + score);
 
-    if (stars.countActive(true) === 0)
+    if (bunnies.countActive(true) === 0)
     {
-        stars.children.iterate(function (child) {
+        bunnies.children.iterate(function (child) {
 
             child.enableBody(true, child.x, 0, true, true);
 
@@ -246,12 +303,14 @@ function hitBomb (player, bomb)
     player.setTint(0xff0000);
 
     player.anims.play('turn');
-///
-        displayDialogue("No...no! NOOOOOOOOOOOOOO!");
 
-    
-    this.add.video(400, 300, 'screamer');
-///
+//Lines 308-313 is code written by me. It all works as the 'screamer section'. It adds a small flash to the screen, shakes the camera as the previously mentioned screamerImage is set to visible
+//and has the distorted_scream sound effect play ONLY ONCE the player hits a bomb.
+    this.cameras.main.flash(100, 100, 0, 0);
+    this.cameras.main.shake(500, 0.02);
+
+    screamerImage.setVisible(true);
+    this.sound.play('distorted_scream', {volume:0.9});
 
     gameOver = true;
 }
